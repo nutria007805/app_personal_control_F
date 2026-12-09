@@ -1,5 +1,7 @@
+import { useEffect } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { AppLayout } from '@/components/shared/AppLayout'
+import { startSyncEngine } from '@/services/sync/syncEngine'
 import { DashboardPage } from '@/pages/DashboardPage'
 import { IngresosPage } from '@/pages/IngresosPage'
 import { GastosPage } from '@/pages/GastosPage'
@@ -13,6 +15,11 @@ import { ConfiguracionPage } from '@/pages/ConfiguracionPage'
 import { RespaldoPage } from '@/pages/RespaldoPage'
 
 export default function App() {
+  useEffect(() => {
+    const stop = startSyncEngine()
+    return () => stop()
+  }, [])
+
   return (
     <Routes>
       <Route element={<AppLayout />}>

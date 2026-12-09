@@ -15,6 +15,7 @@ import {
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useOnlineStatus } from '@/hooks/useOnlineStatus'
+import { SyncStatusBadge } from '@/components/shared/SyncStatusBadge'
 
 const navItems = [
   { to: '/', label: 'Inicio', icon: LayoutDashboard },
@@ -71,7 +72,8 @@ export function AppLayout() {
           ))}
         </nav>
         <div className="border-t border-border p-4">
-          <SyncBadge online={online} />
+          <SyncStatusBadge />
+          {!online && <p className="mt-1 text-[11px] text-muted-foreground">Modo offline activo</p>}
         </div>
       </aside>
 
@@ -85,7 +87,7 @@ export function AppLayout() {
             </div>
             <span className="font-semibold">Mi Finanzas</span>
           </div>
-          <SyncBadge online={online} compact />
+          <SyncStatusBadge compact />
         </header>
 
         <main className="mx-auto max-w-6xl p-4 pb-24 md:p-8 md:pb-8">
@@ -112,25 +114,6 @@ export function AppLayout() {
           </NavLink>
         ))}
       </nav>
-    </div>
-  )
-}
-
-function SyncBadge({ online, compact }: { online: boolean; compact?: boolean }) {
-  if (online) {
-    return (
-      <div className={cn('flex items-center gap-2 text-xs text-emerald-400', compact && 'text-[11px]')}>
-        <span className="h-2 w-2 rounded-full bg-emerald-400" />
-        {!compact && <span>Sincronizado (local)</span>}
-        {compact && <span>OK</span>}
-      </div>
-    )
-  }
-  return (
-    <div className={cn('flex items-center gap-2 text-xs text-amber-400', compact && 'text-[11px]')}>
-      <WifiOff className="h-3.5 w-3.5" />
-      {!compact && <span>Sin conexión</span>}
-      {compact && <span>Offline</span>}
     </div>
   )
 }
