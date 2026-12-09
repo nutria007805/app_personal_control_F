@@ -2,6 +2,7 @@ import { db } from '@/database/db'
 import { supabase, isSupabaseConfigured } from '@/services/supabase/client'
 import { clearDoneOutbox, getPendingOutbox, markOutboxDone, markOutboxError, markOutboxSyncing } from '@/offline/outbox'
 import { setSyncState } from '@/services/sync/syncState'
+import { hasVersionConflict, nextVersion } from '@/services/sync/conflict'
 import { nowIso } from '@/utils/dates'
 import { newId } from '@/utils/id'
 import type { OutboxItem, TableName } from '@/types/domain'
@@ -77,11 +78,11 @@ async function pushItem(item: OutboxItem): Promise<void> {
     // borrado lógico: upsert del payload con deleted_at
     const { data: remote } = await supabase.from(item.table).select(`${k},version`).eq(k, item.record_id).maybeSingle()
     const remoteVersion = (remote as { version?: number } | null)?.version ?? 0
-    if (remote && remoteVersion !== item.base_version) {
+    if (remote && hasVersionConflict(item.base_version, remoteVersion)) {
       await recordConflict(item, remote, 'Conflicto de versión al borrar')
       throw new Error(`Conflicto de versión en ${item.table}:${item.record_id}`)
     }
-    const next = { ...payload, version: (item.base_version ?? 0) + 1, updated_at: nowIso() }
+    const next = { ...payload, version: nextVersion(item.base_version ?? 0), updated_at: nowIso() }
     const { error } = await supabase.from(item.table).upsert(next, { onConflict: k })
     if (error) throw error
     await markOutboxDone(item.id)
@@ -97,12 +98,12 @@ async function pushItem(item: OutboxItem): Promise<void> {
   if (readErr) throw readErr
 
   const remoteVersion = (remote as { version?: number } | null)?.version ?? null
-  if (remoteVersion !== null && remoteVersion !== item.base_version) {
+  if (hasVersionConflict(item.base_version, remoteVersion)) {
     await recordConflict(item, remote, 'Conflicto de versión: el registro cambió en otro dispositivo')
     throw new Error(`Conflicto de versión en ${item.table}:${item.record_id}`)
   }
 
-  const next = { ...payload, version: (item.base_version ?? 0) + 1, updated_at: nowIso() }
+  const next = { ...payload, version: nextVersion(item.base_version ?? 0), updated_at: nowIso() }
   const { error } = await supabase.from(item.table).upsert(next, { onConflict: k })
   if (error) throw error
   await markOutboxDone(item.id)

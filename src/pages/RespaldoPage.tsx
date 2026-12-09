@@ -3,30 +3,9 @@ import { db } from '@/database/db'
 import { useAuth } from '@/contexts/AuthContext'
 import { downloadBlob, toCsv } from '@/utils/download'
 import { nowIso } from '@/utils/dates'
-import type { TableName } from '@/types/domain'
+import { BACKUP_TABLES, validateBackupPayload, type BackupPayload } from '@/utils/backup'
 
-const TABLES: TableName[] = [
-  'profiles',
-  'accounts',
-  'categories',
-  'incomes',
-  'expenses',
-  'budgets',
-  'savings_goals',
-  'savings_movements',
-  'reserves',
-  'reserve_movements',
-  'pets',
-  'pet_food_purchases',
-]
-
-interface BackupPayload {
-  app: 'mi-finanzas'
-  version: 1
-  exported_at: string
-  user_id: string | null
-  tables: Record<string, unknown[]>
-}
+const TABLES = BACKUP_TABLES
 
 export function RespaldoPage() {
   const { user } = useAuth()
@@ -89,25 +68,20 @@ export function RespaldoPage() {
   async function onImportFile(file: File) {
     setErr(null); setMsg(null)
     const text = await file.text()
-    let payload: BackupPayload
+    let parsed: unknown
     try {
-      payload = JSON.parse(text)
+      parsed = JSON.parse(text)
     } catch {
       setErr('El archivo no es un JSON válido.')
       return
     }
 
-    if (payload.app !== 'mi-finanzas' || !payload.tables || typeof payload.tables !== 'object') {
-      setErr('El archivo no parece ser un respaldo válido de Mi Finanzas.')
+    const validation = validateBackupPayload(parsed)
+    if (!validation.ok) {
+      setErr(validation.error)
       return
     }
-
-    const tableNames = Object.keys(payload.tables)
-    const unknown = tableNames.filter((t) => !TABLES.includes(t as TableName))
-    if (unknown.length > 0) {
-      setErr(`Respaldo contiene tablas desconocidas: ${unknown.join(', ')}`)
-      return
-    }
+    const payload = validation.data
 
     const counts = TABLES.map((t) => `${t}: ${(payload.tables[t] ?? []).length}`).join(', ')
     const ok = confirm(
