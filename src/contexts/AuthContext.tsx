@@ -8,7 +8,7 @@ interface AuthContextValue {
   user: User | null
   loading: boolean
   signIn: (email: string, password: string) => Promise<void>
-  signUp: (email: string, password: string) => Promise<void>
+  signUp: (email: string, password: string) => Promise<import('@supabase/supabase-js').AuthResponse['data']>
   resetPassword: (email: string) => Promise<void>
   signOut: () => Promise<void>
 }
@@ -41,7 +41,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     user: session?.user ?? null,
     loading,
     async signIn(email, password) { await signInWithPassword(email, password) },
-    async signUp(email, password) { await signUpWithPassword(email, password) },
+    async signUp(email, password) { return await signUpWithPassword(email, password) },
     async resetPassword(email) { await resetPassword(email) },
     async signOut() { await signOut() },
   }), [session, loading])

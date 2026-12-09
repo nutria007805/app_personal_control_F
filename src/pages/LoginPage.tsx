@@ -23,15 +23,24 @@ export function LoginPage() {
       if (mode === 'login') {
         await signIn(email, password)
       } else if (mode === 'signup') {
-        await signUp(email, password)
-        setMsg('Cuenta creada. Revisa tu correo si Supabase requiere confirmación, o inicia sesión.')
-        setMode('login')
+        const result = await signUp(email, password)
+        if (result.session) {
+          setMsg('Cuenta creada. Sesión iniciada.')
+        } else {
+          setMsg('Cuenta creada. Revisa tu correo para confirmar la cuenta y luego inicia sesión.')
+          setMode('login')
+        }
       } else {
         await resetPassword(email)
         setMsg('Si el correo existe, se envió un enlace de recuperación.')
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Error de autenticación')
+      const message = err instanceof Error ? err.message : 'Error de autenticación'
+      if (message.toLowerCase().includes('invalid path')) {
+        setError('URL de Supabase inválida. Revisa VITE_SUPABASE_URL en .env.local (debe ser https://TU-PROYECTO.supabase.co, sin rutas extra ni barra final). Luego reinicia npm run dev.')
+      } else {
+        setError(message)
+      }
     } finally {
       setBusy(false)
     }

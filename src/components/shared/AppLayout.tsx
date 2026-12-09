@@ -16,6 +16,7 @@ import {
 import { cn } from '@/lib/utils'
 import { useOnlineStatus } from '@/hooks/useOnlineStatus'
 import { SyncStatusBadge } from '@/components/shared/SyncStatusBadge'
+import { useAuth } from '@/contexts/AuthContext'
 
 const navItems = [
   { to: '/', label: 'Inicio', icon: LayoutDashboard },
@@ -37,6 +38,7 @@ const mobileItems = navItems.filter((i) =>
 
 export function AppLayout() {
   const online = useOnlineStatus()
+  const { user, signOut } = useAuth()
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -71,9 +73,13 @@ export function AppLayout() {
             </NavLink>
           ))}
         </nav>
-        <div className="border-t border-border p-4">
+        <div className="border-t border-border p-4 space-y-3">
           <SyncStatusBadge />
-          {!online && <p className="mt-1 text-[11px] text-muted-foreground">Modo offline activo</p>}
+          {!online && <p className="text-[11px] text-muted-foreground">Modo offline activo</p>}
+          <div className="flex items-center justify-between gap-2">
+            <p className="truncate text-[11px] text-muted-foreground" title={user?.email ?? ''}>{user?.email ?? 'Sin sesión'}</p>
+            <button onClick={() => void signOut()} className="text-[11px] text-muted-foreground hover:text-foreground">Salir</button>
+          </div>
         </div>
       </aside>
 
