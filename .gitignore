@@ -31,3 +31,6 @@ dist-ssr
 # Tests / build
 coverage
 .vitest
+
+# TypeScript build info
+*.tsbuildinfo
