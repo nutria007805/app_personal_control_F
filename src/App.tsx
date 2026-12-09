@@ -1,7 +1,9 @@
 import { useEffect } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { AppLayout } from '@/components/shared/AppLayout'
+import { ProtectedRoute } from '@/components/shared/ProtectedRoute'
 import { startSyncEngine } from '@/services/sync/syncEngine'
+import { LoginPage } from '@/pages/LoginPage'
 import { DashboardPage } from '@/pages/DashboardPage'
 import { IngresosPage } from '@/pages/IngresosPage'
 import { GastosPage } from '@/pages/GastosPage'
@@ -22,7 +24,9 @@ export default function App() {
 
   return (
     <Routes>
-      <Route element={<AppLayout />}>
+      <Route path="/login" element={<LoginPage />} />
+      <Route element={<ProtectedRoute />}>
+        <Route element={<AppLayout />}>
         <Route path="/" element={<DashboardPage />} />
         <Route path="/ingresos" element={<IngresosPage />} />
         <Route path="/gastos" element={<GastosPage />} />
@@ -35,6 +39,7 @@ export default function App() {
         <Route path="/configuracion" element={<ConfiguracionPage />} />
         <Route path="/respaldo" element={<RespaldoPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
+        </Route>
       </Route>
     </Routes>
   )
